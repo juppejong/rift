@@ -703,3 +703,28 @@ hr{border:0;height:1px;background:linear-gradient(90deg,transparent,#ffffff22,tr
 .bignums b{background:linear-gradient(180deg,#fff,#c8aa6e);-webkit-background-clip:text;background-clip:text;color:transparent}
 .faq details{background:var(--surf);border:1px solid var(--hair);border-radius:14px;margin:8px 0;padding:2px 16px;transition:border-color .3s}
 .faq details[open]{border-color:#c8aa6e66}.faq summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--gold2)}
+
+/* ===== Runebouwer ===== */
+.rb-layout{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start;margin-top:12px}
+.rb-prefs{position:sticky;top:84px}.rb-prefs h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-family:inherit;margin:14px 0 8px}.rb-prefs h3:first-child{margin-top:0}
+.rb-chips{display:flex;flex-wrap:wrap;gap:7px}
+.rb-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;border:1px solid #ffffff1f;background:#ffffff08;color:var(--text);font:inherit;font-size:.86rem;cursor:pointer;transition:.2s}
+.rb-chip:hover{border-color:#c8aa6e88;transform:translateY(-1px)}
+.rb-chip.on{background:linear-gradient(180deg,#c8aa6e33,#c8aa6e1a);border-color:#c8aa6e;color:#fff;box-shadow:0 0 0 1px #c8aa6e55 inset,0 6px 16px -8px #c8aa6e}
+.rb-hint{font-size:.84rem;margin:8px 0 0}
+.rb-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.rb-opt{padding:10px 14px;border-radius:14px;border:1px solid var(--hair);background:var(--surf);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:.25s}
+.rb-opt small{display:block;color:var(--mute);font-size:.7rem;text-transform:uppercase;letter-spacing:.09em}.rb-opt b{font-family:Georgia,serif;color:var(--gold2)}
+.rb-opt.on{border-color:#c8aa6e;box-shadow:0 0 0 1px #c8aa6e66,0 12px 28px -14px #c8aa6e}.rb-opt:hover{transform:translateY(-2px)}
+.rb-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.rb-rune{display:flex;gap:12px;align-items:center;padding:9px 10px;border-radius:12px;border:1px solid transparent;cursor:pointer;transition:.2s}
+.rb-rune:hover{background:#ffffff0a;border-color:#c8aa6e55}
+.rb-rune img{width:44px;height:44px;border-radius:50%;background:#000;border:2px solid #ffffff33;flex:none}
+.rb-rune.key img{width:60px;height:60px;border-color:var(--gold);box-shadow:0 0 22px -4px #c8aa6e}
+.rb-rune b{display:block;color:#fff}.rb-rune small{display:block;color:var(--mute);font-size:.78rem;line-height:1.3}
+.rb-tree{width:20px;height:20px;vertical-align:middle;margin-right:6px}
+.rb-shard{display:flex;justify-content:space-between;gap:10px;padding:7px 12px;margin:5px 0;border-radius:10px;background:#ffffff08;border:1px solid var(--hair);font-size:.88rem}
+.rb-note{margin:10px 0 0;font-size:.88rem}
+.rb-it{display:inline-flex;flex-direction:column;align-items:center;gap:4px;max-width:96px;text-align:center}.rb-it small{font-size:.68rem;color:var(--mute);line-height:1.2}
+.rb-page+.panel,.panel+.panel{margin-top:14px}
+@media(max-width:900px){.rb-layout{grid-template-columns:1fr}.rb-prefs{position:static}.rb-cols{grid-template-columns:1fr}}

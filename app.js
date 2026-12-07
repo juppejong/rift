@@ -261,7 +261,7 @@ const itemRow = (arr, sep = false) => `<div class="items">${arr.map((i, idx) => 
 /* ---------- routes ---------- */
 const routes = {
   home: renderHome, lane: renderLane, champions: renderChampions, champ: renderChamp, counter: renderCounter,
-  team: renderTeam, items: renderItems, runes: renderRunes, favs: renderFavs, stats: renderStats, spelers: renderPlayers, advies: renderAdvice, leren: renderLearn, over: renderAbout, privacy: renderPrivacy, voorwaarden: renderTerms, contact: renderContact,
+  team: renderTeam, items: renderItems, runes: renderRunes, favs: renderFavs, stats: renderStats, spelers: renderPlayers, advies: renderAdvice, leren: renderLearn, bouwer: renderBuilder, over: renderAbout, privacy: renderPrivacy, voorwaarden: renderTerms, contact: renderContact,
 };
 
 /* ---------- Gedeelde helpers (ook in de GitHub Pages-versie) ---------- */
@@ -405,7 +405,235 @@ async function learnChamp(app, id, lane) {
   });
 }
 
-const PAGE_TITLES = { home: 'Rift Companion – League of Legends champions, runes, items en advies', advies: 'Champion-advies: wat moet ik spelen?', leren: 'Leer een champion spelen', lane: 'Tierlist en champions per lane', champions: 'Alle League of Legends champions', counter: 'Counter picker', team: 'Team builder met win rate-schatting', stats: 'Champion-statistieken: health, schade en win rate', items: 'Alle items', runes: 'Alle runes', favs: 'Favorieten', spelers: 'Spelers', me: 'Mijn account', over: 'Over ons', privacy: 'Privacybeleid', voorwaarden: 'Gebruiksvoorwaarden', contact: 'Contact' };
+/* ---------- Rune- & itembouwer: afgestemd op jouw speelstijl ---------- */
+/* Elke rune heeft een profiel (hoe goed past hij bij burst, poke, schalen, enz.).
+   Jouw keuzes worden gewichten; de beste combinatie van keystone + 3 + 2 runes wint. */
+const RP = {
+  'Electrocute': { burst: 3, aggro: 2, early: 2, execute: 1 }, 'Dark Harvest': { burst: 2, execute: 2, scale: 1, aggro: 1 },
+  'Hail of Blades': { burst: 2, aggro: 3, early: 3, sustained: 1, _dmg: 'ad' },
+  'Glacial Augment': { cc: 2, utility: 1, tank: 1, safe: 1 }, 'Unsealed Spellbook': { utility: 2, mobility: 1, scale: 1 }, 'First Strike': { early: 3, burst: 1, utility: 1, aggro: 1, poke: 1 },
+  'Press the Attack': { sustained: 2, aggro: 2, early: 2, burst: 1, _dmg: 'ad' }, 'Lethal Tempo': { sustained: 3, scale: 2, _dmg: 'ad' },
+  'Fleet Footwork': { sustain: 2, safe: 2, mobility: 2, poke: 1, early: 1, _dmg: 'ad' }, 'Conqueror': { sustained: 3, sustain: 2, tank: 1, scale: 1, aggro: 1 },
+  'Grasp of the Undying': { tank: 3, sustain: 2, early: 1, safe: 1, scale: 1, _melee: 1 }, 'Aftershock': { tank: 3, cc: 2, aggro: 1, antiCC: 0 }, 'Guardian': { utility: 3, safe: 2, tank: 1 },
+  'Summon Aery': { poke: 3, safe: 2, utility: 1, early: 1 }, 'Arcane Comet': { poke: 3, safe: 1, cc: 1, burst: 1 },
+  "Stormraider's Surge": { burst: 2, mobility: 2, aggro: 2 }, 'Deathfire Touch': { sustained: 2, poke: 1, burst: 1 },
+  /* Precision */
+  'Absorb Life': { sustain: 2, early: 1 }, 'Triumph': { sustain: 1, aggro: 1, safe: 1, execute: 1 }, 'Presence of Mind': { mana: 2, sustain: 1 },
+  'Legend: Alacrity': { sustained: 2, scale: 1, _dmg: 'ad' }, 'Legend: Haste': { burst: 1, utility: 1, poke: 1 }, 'Legend: Bloodline': { sustain: 3, sustained: 1, scale: 1 },
+  'Coup de Grace': { execute: 2, burst: 1, aggro: 1 }, 'Cut Down': { shred: 3, sustained: 1 }, 'Last Stand': { sustained: 1, tank: 1, aggro: 1, sustain: 1 },
+  /* Domination */
+  'Cheap Shot': { early: 2, burst: 1, aggro: 2, cc: 1 }, 'Taste of Blood': { sustain: 2, early: 2, poke: 1 }, 'Sudden Impact': { burst: 2, mobility: 1, aggro: 1, early: 1 },
+  'Sixth Sense': { utility: 2 }, 'Grisly Mementos': { sustained: 1, scale: 1, execute: 1 }, 'Deep Ward': { utility: 3, safe: 1 },
+  'Treasure Hunter': { scale: 2 }, 'Relentless Hunter': { mobility: 3, utility: 1 }, 'Ultimate Hunter': { utility: 2, scale: 1, burst: 1 },
+  /* Inspiration */
+  'Hextech Flashtraption': { mobility: 2, burst: 1, aggro: 1 }, 'Magical Footwear': { mobility: 2, safe: 1, scale: 1 }, 'Cash Back': { scale: 1, utility: 1 },
+  'Triple Tonic': { sustain: 1, early: 2, mobility: 1 }, 'Time Warp Tonic': { sustain: 2, utility: 1 }, 'Biscuit Delivery': { sustain: 3, early: 2, safe: 2, mana: 1, antiPoke: 1 },
+  'Cosmic Insight': { utility: 2, scale: 1, mana: 1 }, 'Approach Velocity': { mobility: 2, aggro: 1, cc: 1 }, 'Jack Of All Trades': { scale: 2, sustained: 1 },
+  /* Resolve */
+  'Demolish': { scale: 1, shred: 1, tank: 1, _melee: 1 }, 'Font of Life': { utility: 2, safe: 2, sustain: 1 }, 'Shield Bash': { tank: 1, early: 2, aggro: 1, _melee: 1 },
+  'Conditioning': { tank: 2, scale: 2, antiAD: 1, antiAP: 1 }, 'Second Wind': { sustain: 3, safe: 2, antiPoke: 3, antiAP: 1 }, 'Bone Plating': { tank: 3, early: 2, safe: 1, antiAD: 2, antiAP: 2 },
+  'Overgrowth': { tank: 2, scale: 3 }, 'Revitalize': { utility: 2, sustain: 1 }, 'Unflinching': { antiCC: 3, tank: 1, mobility: 1 },
+  /* Sorcery */
+  'Axiom Arcanist': { burst: 2, scale: 1, poke: 1 }, 'Manaflow Band': { mana: 3, poke: 1, safe: 1 }, 'Nimbus Cloak': { mobility: 2, aggro: 1, utility: 1 },
+  'Transcendence': { scale: 2, utility: 1, sustained: 1 }, 'Celerity': { mobility: 2, early: 1 }, 'Absolute Focus': { burst: 1, sustained: 2, aggro: 1 },
+  'Scorch': { early: 3, poke: 2 }, 'Waterwalking': { mobility: 2, poke: 1 }, 'Gathering Storm': { scale: 3 },
+};
+const RB_SHARDS = [
+  [{ n: 'Adaptieve kracht', t: { burst: 1, sustained: 1 } }, { n: 'Aanvalssnelheid', t: { sustained: 2 }, ad: 1 }, { n: 'Vaardigheidshaast', t: { utility: 1, scale: 1, poke: 1 } }],
+  [{ n: 'Adaptieve kracht', t: { burst: 1, sustained: 1 } }, { n: 'Bewegingssnelheid', t: { mobility: 2 } }, { n: 'Health (schaalt mee)', t: { tank: 1, safe: 1, scale: .5 } }],
+  [{ n: 'Health', t: { early: 1.5, safe: 1, sustain: .5 } }, { n: 'Tenacity & slow-resistentie', t: { antiCC: 3, cc: .5 } }, { n: 'Health (schaalt mee)', t: { tank: 2, scale: 1, antiAD: .5, antiAP: .5 } }],
+];
+const RB_TAGS = { burst: 'burst-schade', sustained: 'aanhoudende schade', poke: 'poke op afstand', early: 'een sterke start', scale: 'schalen naar de late game', sustain: 'healing en overleven in lane', tank: 'extra tankiness', mobility: 'beweeglijkheid', utility: 'hulp voor je team', cc: 'crowd control', aggro: 'agressief spelen', safe: 'veilig spelen', shred: 'tegen tanks', execute: 'afmaken van kwetsbare targets', antiCC: 'tegen crowd control', antiPoke: 'tegen poke', antiAD: 'tegen AD-schade', antiAP: 'tegen AP-schade', mana: 'mana-problemen voorkomen' };
+const RB_STYLES = {
+  burst: ['⚡', 'Aanvallend & burst', 'Snel inspringen en iemand meteen uitschakelen.', { burst: 3, aggro: 2, early: 1, execute: 1 }],
+  duel: ['⚔️', 'Duelleren & skirmishen', 'Lange 1-tegen-1 gevechten winnen.', { sustained: 3, sustain: 1.5, aggro: 1.5, early: 1 }],
+  poke: ['🎯', 'Poke & afstand', 'Op afstand schade doen en veilig blijven.', { poke: 3, safe: 1.5, mana: 1 }],
+  scale: ['🌱', 'Veilig & schalen', 'Rustig farmen en sterk worden in de late game.', { scale: 3, safe: 2, sustain: 1 }],
+  fight: ['🛡', 'Teamfights & engage', 'Fights starten en de frontline zijn.', { tank: 2, cc: 2, sustained: 1.5, scale: 1 }],
+  protect: ['💞', 'Beschermen & utility', 'Je team helpen en veilig houden.', { utility: 3, safe: 2, mobility: 1 }],
+};
+const RB_PRIO = {
+  dmg: ['💥', 'Meer schade', { burst: 1, sustained: 1 }], survive: ['❤️', 'Overleven', { tank: 1.5, sustain: 1, antiAD: .5, antiAP: .5 }],
+  speed: ['💨', 'Snelheid', { mobility: 2 }], lane: ['🌅', 'Sterke laningfase', { early: 2, sustain: 1 }],
+};
+const RB_FOES = {
+  cc: ['⛓', 'Veel crowd control', { antiCC: 3, mobility: .5 }], burst: ['🗡', 'Burst / assassins', { tank: 1.5, safe: 1, antiAD: .5, antiAP: .5 }],
+  tanks: ['🏰', 'Veel tanks', { shred: 2.5, sustained: 1 }], poke: ['🏹', 'Veel poke', { antiPoke: 2.5, sustain: 1.5, safe: 1 }], heal: ['💚', 'Veel healing', { execute: .5 }],
+};
+const RB_DEF = { marksman: 'duel', mage: 'burst', mageSupport: 'poke', apAssassin: 'burst', adAssassin: 'burst', fighter: 'duel', critSkirmisher: 'duel', apFighter: 'duel', tank: 'fight', engage: 'fight', enchanter: 'protect' };
+const RB_ITEMSTYLE = { burst: { MagicPenetration: 1, ArmorPenetration: 1, SpellDamage: .5 }, poke: { Mana: 1, AbilityHaste: 1 }, duel: { Health: .6, LifeSteal: .8, SpellVamp: .8 }, scale: { Mana: .5, AbilityHaste: .6 }, fight: { Health: 1, Armor: .7, SpellBlock: .7 }, protect: { AbilityHaste: 1, Mana: .8 } };
+const rbDefault = () => ({ style: 'duel', prio: { dmg: true }, foes: {}, dmgType: 'mix' });
+const rbPrefs = (() => { try { return { ...rbDefault(), ...JSON.parse(localStorage.getItem('rc_rb') || '{}') }; } catch { return rbDefault(); } })();
+const rbSave = () => { try { localStorage.setItem('rc_rb', JSON.stringify(rbPrefs)); } catch { } };
+
+function rbWeights(p) {
+  const w = {}, add = o => Object.entries(o || {}).forEach(([k, v]) => w[k] = (w[k] || 0) + v);
+  add(RB_STYLES[p.style]?.[3]);
+  Object.keys(p.prio || {}).forEach(k => p.prio[k] && add(RB_PRIO[k]?.[2]));
+  Object.keys(p.foes || {}).forEach(k => p.foes[k] && add(RB_FOES[k]?.[2]));
+  if (p.dmgType === 'ad') add({ antiAD: 2 }); if (p.dmgType === 'ap') add({ antiAP: 2 });
+  return w;
+}
+const rbDot = (f, w) => Object.entries(f).reduce((s, [k, v]) => s + (k[0] === '_' ? 0 : v * (w[k] || 0)), 0);
+function rbWhy(f, w) {
+  const top = Object.entries(f).filter(([k, v]) => k[0] !== '_' && v * (w[k] || 0) > 0).sort((a, b) => b[1] * (w[b[0]] || 0) - a[1] * (w[a[0]] || 0)).slice(0, 2).map(([k]) => RB_TAGS[k]);
+  return top.length ? 'Past bij: ' + top.join(' en ') : 'Solide standaardkeuze voor deze champion';
+}
+
+function rbPick(c, lane, p) {
+  const B = buildFor(c, lane), A = B.A, w = rbWeights(p), h = hpStats(c);
+  if (lane === 'SUPPORT') { w.utility = (w.utility || 0) + 1.5; w.safe = (w.safe || 0) + 1; }
+  const cur = new Set(); A.runes.forEach(s => [s.key, ...s.primary, ...s.sec].forEach(n => cur.add(nk(n))));
+  const sc = r => { const f = RP[r.name]; if (!f) return -3;
+    let s = rbDot(f, w);
+    if ((f._dmg === 'ad' && A.dmg === 'ap') || (f._dmg === 'ap' && A.dmg === 'ad')) s -= 8;
+    if (f._melee && h.rng >= 300) s -= 10;
+    if (cur.has(nk(r.name))) s += 2;
+    return s; };
+  const out = [];
+  for (const t of S.runes) for (const k of t.slots[0].runes) {
+    const prim = [1, 2, 3].map(i => t.slots[i].runes.map(r => ({ r, s: sc(r) })).sort((a, b) => b.s - a.s)[0]);
+    let best = null;
+    for (const t2 of S.runes) { if (t2 === t) continue;
+      for (const [a, b] of [[1, 2], [1, 3], [2, 3]]) {
+        const ra = t2.slots[a].runes.map(r => ({ r, s: sc(r) })).sort((x, y) => y.s - x.s)[0], rb2 = t2.slots[b].runes.map(r => ({ r, s: sc(r) })).sort((x, y) => y.s - x.s)[0];
+        const tot = ra.s + rb2.s; if (!best || tot > best.tot) best = { t2, sec: [ra, rb2], tot };
+      } }
+    const ks = sc(k) * 1.8 + (A.runes[0] && nk(A.runes[0].key) === nk(k.name) ? 1.5 : 0);
+    out.push({ tree: t, key: { r: k, s: ks }, prim, t2: best.t2, sec: best.sec, total: ks + prim.reduce((s, x) => s + x.s, 0) + best.tot * .9 });
+  }
+  out.sort((a, b) => b.total - a.total);
+  /* beste per verschillende keystone, top 3 */
+  const opts = out.slice(0, 3);
+  const shards = RB_SHARDS.map(row => row.map(x => ({ x, s: rbDot(x.t, w) + (x.ad ? (A.dmg === 'ad' ? (archFor(c, lane) === 'marksman' ? 2.5 : 0) : -8) : 0) })).sort((a, b) => b.s - a.s)[0].x);
+  return { opts, shards, w, B, A };
+}
+
+function rbItemExtra(i, p, A) {
+  let s = 0; const T = i.tags || [], has = t => T.includes(t), add = (t, v) => { if (has(t)) s += v; };
+  Object.entries(RB_ITEMSTYLE[p.style] || {}).forEach(([t, v]) => add(t, v));
+  if (p.prio?.survive) { add('Health', .8); add('Armor', 1); add('SpellBlock', 1); }
+  if (p.prio?.speed) add('NonbootsMovement', 1.5);
+  if (p.prio?.dmg) Object.entries(A.weights).forEach(([t, v]) => { if (v > 0) add(t, v * .25); });
+  if (p.prio?.lane) { add('LifeSteal', .5); add('HealthRegen', .5); }
+  const F = p.foes || {};
+  if (F.cc) add('Tenacity', 2);
+  if (F.burst) { add('Armor', .8); add('SpellBlock', .8); add('Health', .6); }
+  if (F.tanks) { add('ArmorPenetration', 1.5); add('MagicPenetration', 1.5); }
+  if (F.poke) { add('Health', .6); add('SpellVamp', .5); add('LifeSteal', .5); }
+  if (F.heal && /Grievous Wounds/i.test(i.description || '')) s += 2.5;
+  if (p.dmgType === 'ad') add('Armor', 1.5); if (p.dmgType === 'ap') add('SpellBlock', 1.5);
+  return s;
+}
+function rbItems(c, lane, p, B) {
+  const A = B.A, cur = new Set([...B.core, ...B.alt].map(i => i.id));
+  const ranked = completed.map(i => ({ i, s: scoreItem(i, A) + rbItemExtra(i, p, A) + (cur.has(i.id) ? 1 : 0), base: scoreItem(i, A) }))
+    .filter(x => x.base > -1).sort((a, b) => b.s - a.s);
+  const seenN = new Set(); let list = ranked.filter(x => !seenN.has(x.i.name) && seenN.add(x.i.name)).slice(0, 6).map(x => x.i);
+  if (p.foes?.heal) { const ah = B.sit.antiheal[0]; if (ah && !list.some(i => i.id === ah.id)) list = [...list.slice(0, 5), ah]; }
+  const reason = i => { const bits = [], T = i.tags || [], F = p.foes || {};
+    if (cur.has(i.id)) bits.push('standaard voor deze champion');
+    if (F.cc && T.includes('Tenacity')) bits.push('tegen crowd control');
+    if (F.heal && /Grievous Wounds/i.test(i.description || '')) bits.push('anti-heal');
+    if (F.tanks && (T.includes('ArmorPenetration') || T.includes('MagicPenetration'))) bits.push('penetratie tegen tanks');
+    if ((F.burst || p.prio?.survive) && (T.includes('Armor') || T.includes('SpellBlock') || T.includes('Health'))) bits.push('extra overleven');
+    if (p.prio?.speed && T.includes('NonbootsMovement')) bits.push('snelheid');
+    if (p.dmgType === 'ad' && T.includes('Armor')) bits.push('tegen AD');
+    if (p.dmgType === 'ap' && T.includes('SpellBlock')) bits.push('tegen AP');
+    return bits.slice(0, 2).join(' · ') || 'past bij je stijl'; };
+  const pickBoots = () => { const F = p.foes || {}; const byName = n => findItem(n);
+    if (F.cc) return byName("Mercury's Treads") || B.boots[0];
+    if (p.dmgType === 'ad' && A.dmg !== 'ap') return byName('Plated Steelcaps') || B.boots[0];
+    if (p.prio?.speed) return byName('Boots of Swiftness') || B.boots[0];
+    return B.boots[0]; };
+  return { core: list.slice(0, 3), sit: list.slice(3), boots: pickBoots(), reason };
+}
+
+function rbSpells(c, lane, p) {
+  if (lane === 'JUNGLE') return { pair: ['Smite', 'Flash'], why: 'Smite is verplicht voor de jungle.' };
+  const F = p.foes || {}, st = p.style, melee = hpStats(c).rng < 300;
+  const cand = { Ignite: 1 + (st === 'burst' || st === 'duel' ? 3 : 0) + (lane === 'MID' || lane === 'SUPPORT' ? 1 : 0), Teleport: (lane === 'TOP' ? 3 : lane === 'MID' ? 1 : -9) + (st === 'scale' || st === 'fight' ? 2 : 0), Heal: (lane === 'ADC' || lane === 'SUPPORT' ? 2 : -2) + (st === 'protect' || st === 'poke' ? 2 : 0),
+    Barrier: (st === 'scale' || st === 'poke' ? 2 : 0) + (F.burst ? 3 : 0), Cleanse: (F.cc ? 5 : 0) + (st === 'duel' || st === 'fight' ? 1 : 0), Exhaust: (F.burst ? 2 : 0) + (lane === 'ADC' || lane === 'SUPPORT' ? 1 : -1), Ghost: (melee && (st === 'duel' || p.prio?.speed) ? 2 : -1) + (lane === 'TOP' ? .5 : 0) };
+  const best = Object.entries(cand).sort((a, b) => b[1] - a[1])[0][0];
+  const why = { Ignite: 'Ignite geeft kill-druk in lane en maakt je duels sterker.', Teleport: 'Teleport laat je lanes verlaten en toch bij fights en objectives zijn.', Heal: 'Heal houdt jou en je partner in lane en fights in leven.', Barrier: 'Barrier vangt een burst op die je anders zou doden.', Cleanse: 'Cleanse haalt crowd control van je af, precies wat jij tegenkomt.', Exhaust: 'Exhaust neutraliseert hun gevaarlijkste aanvaller.', Ghost: 'Ghost geeft je snelheid om achter te blijven aanzitten of te ontsnappen.' }[best];
+  return { pair: ['Flash', best], why };
+}
+
+function renderBuilder(app, [id, lane]) {
+  if (!id) return builderHome(app);
+  const c = S.champs[id] || champByKey[nk(id)];
+  if (!c) { app.innerHTML = '<div class="empty">Champion niet gevonden.</div>'; return; }
+  const lanes = lanesOf(c); if (!lane || !LANES[lane]) lane = lanes[0] || 'MID';
+  document.title = `Runebouwer voor ${c.name} (${LANES[lane].label}) | Rift Companion`;
+  let sel = 0;
+  if (!rbPrefs.picked) rbPrefs.style = RB_DEF[archFor(c, lane)] || 'duel';
+  const chip = (grp, key, ic, label, on, tip) => `<button type="button" class="rb-chip ${on ? 'on' : ''}" data-g="${grp}" data-k="${key}" title="${esc(tip || '')}" aria-pressed="${on}"><span>${ic}</span>${esc(label)}</button>`;
+  app.innerHTML = `<section class="ch-hero small"><div class="ch-bg" style="background-image:url('${splash(c.id, 0)}')"></div><div class="ch-shade"></div>
+    <div class="ch-in"><nav class="crumbs"><a href="#/bouwer">Runebouwer</a> › ${esc(c.name)}</nav>
+    <div class="ch-row"><img class="ch-ic" src="${portrait(c)}" alt=""><div class="ch-title"><h1>Runebouwer: ${esc(c.name)}</h1><div class="sub">${LANES[lane].icon} ${LANES[lane].label} · runes, items en spells afgestemd op jouw speelstijl</div></div>
+    <div class="ch-actions"><a class="btn" href="#/champ/${c.id}/${lane}">Standaardbuild →</a><a class="btn" href="#/leren/${c.id}/${lane}">🎓 Leer ${esc(c.name)}</a></div></div></div></section>
+  <div class="ch-lanes">${lanes.map(l => `<a class="tab ${l === lane ? 'on' : ''}" href="#/bouwer/${c.id}/${l}">${LANES[l].icon} ${LANES[l].label}</a>`).join('')}</div>
+  <div class="rb-layout"><aside class="panel rb-prefs" id="rbPrefs"></aside><div id="rbOut"></div></div>`;
+
+  const drawPrefs = () => {
+    $('#rbPrefs').innerHTML = `<h3>1. Hoe speel je?</h3><div class="rb-chips">${Object.entries(RB_STYLES).map(([k, [ic, l, d]]) => chip('style', k, ic, l, rbPrefs.style === k, d)).join('')}</div>
+    <p class="mute rb-hint">${esc(RB_STYLES[rbPrefs.style][2])}</p>
+    <h3>2. Wat vind je belangrijk?</h3><div class="rb-chips">${Object.entries(RB_PRIO).map(([k, [ic, l]]) => chip('prio', k, ic, l, !!rbPrefs.prio[k])).join('')}</div>
+    <h3>3. Waar speel je tegen?</h3><div class="rb-chips">${Object.entries(RB_FOES).map(([k, [ic, l]]) => chip('foes', k, ic, l, !!rbPrefs.foes[k])).join('')}</div>
+    <h3>4. Vijandelijke schade</h3><div class="rb-chips">${[['ad', '🗡', 'Vooral AD'], ['mix', '⚖️', 'Gemengd'], ['ap', '🔮', 'Vooral AP']].map(([k, ic, l]) => chip('dmgType', k, ic, l, rbPrefs.dmgType === k)).join('')}</div>
+    <button class="btn" id="rbReset" style="margin-top:14px">Alles resetten</button>`;
+    $$('.rb-chip', $('#rbPrefs')).forEach(b => b.addEventListener('click', () => { const g = b.dataset.g, k = b.dataset.k;
+      if (g === 'style') { rbPrefs.style = k; rbPrefs.picked = true; } else if (g === 'dmgType') rbPrefs[g] = k; else rbPrefs[g][k] = !rbPrefs[g][k];
+      rbSave(); sel = 0; drawPrefs(); draw(); }));
+    $('#rbReset').onclick = () => { Object.assign(rbPrefs, rbDefault(), { picked: false }); rbPrefs.style = RB_DEF[archFor(c, lane)] || 'duel'; rbSave(); sel = 0; drawPrefs(); draw(); };
+  };
+
+  const draw = () => {
+    const R = rbPick(c, lane, rbPrefs), o = R.opts[Math.min(sel, R.opts.length - 1)], B = R.B, w = R.w;
+    const spells = rbSpells(c, lane, rbPrefs), it = rbItems(c, lane, rbPrefs, B), st = statOf(c.id, lane);
+    const rune = (x, big = false) => { const r = x.r, f = RP[r.name] || {};
+      return `<div class="rb-rune ${big ? 'key' : ''}" data-rune="${r.id}"><img src="${runeImg(r)}" alt="${esc(r.name)}"><div><b>${esc(r.name)}</b><small>${esc(rbWhy(f, w))}</small></div></div>`; };
+    const std = new Set(B.runes[0] ? [B.runes[0].key, ...B.runes[0].primary, ...B.runes[0].sec].map(nk) : []);
+    const mine = [o.key, ...o.prim, ...o.sec].map(x => x.r.name), diff = mine.filter(n => std.size && !std.has(nk(n)));
+    const ks = st?.c.keystones?.[o.key.r.id], ksTxt = ks && ks[0] >= 5 ? `In echte games koos ${(100 * ks[0] / st.g).toFixed(0)}% van de spelers deze keystone (${(100 * ks[1] / ks[0]).toFixed(0)}% win rate, ${ks[0]} games).` : '';
+    const sp = spells.pair.map(n => spellByName[nk(n)]).filter(Boolean);
+    const tile = i => `<div class="rb-it">${itemTile(i)}<small>${esc(it.reason(i))}</small></div>`;
+    const text = `Runepagina ${c.name} (${LANES[lane].label})\n${o.tree.name}: ${[o.key, ...o.prim].map(x => x.r.name).join(', ')}\n${o.t2.name}: ${o.sec.map(x => x.r.name).join(', ')}\nShards: ${R.shards.map(s => s.n).join(' / ')}\nSummoner spells: ${spells.pair.join(' + ')}\nBoots: ${it.boots?.name || '-'}\nItems: ${[...it.core, ...it.sit].map(i => i.name).join(' > ')}`;
+    $('#rbOut').innerHTML = `
+    <div class="rb-opts">${R.opts.map((x, i) => `<button class="rb-opt ${i === sel ? 'on' : ''}" data-o="${i}"><small>${i === 0 ? 'Beste match' : 'Alternatief ' + i}</small><b>${esc(x.key.r.name)}</b></button>`).join('')}</div>
+    <div class="panel rb-page"><h2>◈ Jouw runepagina</h2>
+      <div class="rb-cols"><div class="rb-col"><div class="tag-title"><img class="rb-tree" src="${CDN}/cdn/img/${o.tree.icon}" alt="">${esc(o.tree.name)} (primair)</div>${rune(o.key, true)}${o.prim.map(x => rune(x)).join('')}</div>
+        <div class="rb-col"><div class="tag-title"><img class="rb-tree" src="${CDN}/cdn/img/${o.t2.icon}" alt="">${esc(o.t2.name)} (secundair)</div>${o.sec.map(x => rune(x)).join('')}
+          <div class="tag-title" style="margin-top:14px">Stat shards</div>${R.shards.map((s, i) => `<div class="rb-shard"><span class="mute">Rij ${i + 1}</span><b>${esc(s.n)}</b></div>`).join('')}</div></div>
+      ${ksTxt ? `<p class="mute rb-note">📊 ${esc(ksTxt)}</p>` : ''}
+      ${diff.length ? `<p class="rb-note">↔ Verschilt van de standaardpagina: <b>${diff.map(esc).join(', ')}</b>.</p>` : '<p class="mute rb-note">Dit is gelijk aan de standaardpagina voor deze champion: jouw stijl past er al goed bij.</p>'}
+      <p style="margin-top:10px"><button class="btn" id="rbCopy">📋 Kopieer als tekst</button></p>
+      <p class="mute" style="font-size:.78rem">Zet de runes zelf in je client; Riot laat externe sites geen runepagina importeren.</p></div>
+    <div class="panel"><h2>✦ Summoner spells</h2><div class="row" style="gap:12px">${sp.map(s => `<img class="ri" src="${CDN}/cdn/${S.ver}/img/spell/${s.image.full}" alt="${esc(s.name)}" title="${esc(s.name)}" style="width:52px;height:52px;border-radius:12px;border:2px solid var(--gold)">`).join('')}<span class="mute" style="flex:1;min-width:200px">${esc(spells.why)}</span></div></div>
+    <div class="panel"><h2>🛡 Items, afgestemd op jouw keuzes</h2>
+      <div class="tag-title">Start</div>${itemRow(B.start)}
+      <div class="tag-title">Laarzen</div><div class="items">${it.boots ? tile(it.boots).replace(esc(it.reason(it.boots)), esc(rbPrefs.foes.cc ? 'tegen crowd control' : rbPrefs.dmgType === 'ad' ? 'tegen AD-aanvallers' : rbPrefs.prio.speed ? 'snelheid' : 'standaard')) : ''}</div>
+      <div class="tag-title">Kern (eerst kopen)</div><div class="items">${it.core.map(tile).join('')}</div>
+      <div class="tag-title">Daarna</div><div class="items">${it.sit.map(tile).join('')}</div>
+      <p class="mute" style="font-size:.8rem;margin-top:8px">De volgorde past zich aan op je keuzes: kies je bijvoorbeeld "Veel healing", dan komt er een anti-heal item in.</p></div>`;
+    $$('.rb-opt').forEach(b => b.onclick = () => { sel = +b.dataset.o; draw(); });
+    $('#rbCopy').onclick = () => { navigator.clipboard?.writeText(text).then(() => toast('Runepagina gekopieerd'), () => toast('Kopiëren niet gelukt')); };
+  };
+  drawPrefs(); draw();
+}
+
+function builderHome(app) {
+  app.innerHTML = `<section class="learn-hero"><span class="pill"><span class="dot"></span>Runebouwer</span>
+    <h1>Runes en items, <span class="shimmer">op jouw maat</span></h1>
+    <p class="lead">Kies een champion, vertel hoe je speelt en waartegen, en je krijgt een complete runepagina met shards, summoner spells en items. Alles afgestemd op jouw speelstijl.</p>
+    <form class="hero-search" id="bForm" style="max-width:640px"><input id="bInput" list="bNames" placeholder="Voor welke champion?" aria-label="Champion" autocomplete="off"><button class="btn primary">Bouw</button></form>
+    <datalist id="bNames">${S.champList.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></section>
+  <h2>Populaire keuzes</h2><div class="lgrid">${['Ahri', 'Jinx', 'Lee Sin', 'Ornn', 'Thresh', 'Yasuo', 'Darius', 'Lux'].map(n => findChampByName(n)).filter(Boolean).map(c => `<a class="lcard" href="#/bouwer/${c.id}/${lanesOf(c)[0] || 'MID'}"><img src="${portrait(c)}" alt=""><div><b>${esc(c.name)}</b><small>${esc(c.title)}</small></div></a>`).join('')}</div>`;
+  const go = e => { e.preventDefault(); const c = findChampByName($('#bInput').value); if (c) location.hash = `#/bouwer/${c.id}/${lanesOf(c)[0] || 'MID'}`; else toast('Champion niet gevonden'); };
+  $('#bForm').addEventListener('submit', go); $('#bInput').addEventListener('change', go);
+}
+
+const PAGE_TITLES = { home: 'Rift Companion – League of Legends champions, runes, items en advies', advies: 'Champion-advies: wat moet ik spelen?', leren: 'Leer een champion spelen', bouwer: 'Runebouwer: runes en items op jouw maat', lane: 'Tierlist en champions per lane', champions: 'Alle League of Legends champions', counter: 'Counter picker', team: 'Team builder met win rate-schatting', stats: 'Champion-statistieken: health, schade en win rate', items: 'Alle items', runes: 'Alle runes', favs: 'Favorieten', spelers: 'Spelers', me: 'Mijn account', over: 'Over ons', privacy: 'Privacybeleid', voorwaarden: 'Gebruiksvoorwaarden', contact: 'Contact' };
 function setPageMeta(name, parts) {
   let t = PAGE_TITLES[name] || PAGE_TITLES.home;
   if (name === 'lane' && LANES[parts[1]]) t = `Tierlist ${LANES[parts[1]].label}: beste champions en win rates`;
@@ -1072,7 +1300,7 @@ async function renderChamp(app, [id, lane]) {
       <div class="ch-row"><img class="ch-ic" src="${portrait(c)}" alt="">
         <div class="ch-title"><h1>${esc(c.name)}</h1><div class="sub">${esc(c.title)}</div>
           <div class="pills">${c.tags.map(t => `<span class="chip gold">${TAG_NL[t] || t}</span>`).join('')}${(() => { const al = A.label.split('(')[0].trim(); return c.tags.some(t => (TAG_NL[t] || t).toLowerCase() === al.toLowerCase()) ? '' : `<span class="chip">${esc(al)}</span>`; })()}${diffBar(c.info.difficulty)}</div></div>
-        <div class="ch-actions"><button class="btn" data-fav="${c.id}">${isFav(c.id) ? '★ Favoriet' : '☆ Favoriet'}</button><a class="btn primary" href="#/leren/${c.id}/${lane}">🎓 Leer deze champion</a>
+        <div class="ch-actions"><button class="btn" data-fav="${c.id}">${isFav(c.id) ? '★ Favoriet' : '☆ Favoriet'}</button><a class="btn primary" href="#/leren/${c.id}/${lane}">🎓 Leer deze champion</a><a class="btn" href="#/bouwer/${c.id}/${lane}">🧬 Runebouwer</a>
           ${skins.length > 1 ? `<select id="skinSel" class="field" aria-label="Kies een skin">${skins.slice(0, 40).map(s => `<option value="${s.num}">${esc(s.name === 'default' ? 'Standaard skin' : s.name)}</option>`).join('')}</select>` : ''}</div></div>
       <div class="ch-metrics">
         ${st ? `<div class="glass"><b>${st.tier ? `<span class="tier-label t-${st.tier}" style="width:32px;height:32px">${st.tier}</span>` : st.wr.toFixed(0) + '%'}</b><span>${st.tier ? 'tier ' + LANES[lane].label : 'win rate'}</span></div><div class="glass"><b>${st.wr.toFixed(1)}%</b><span>win rate</span></div><div class="glass"><b>${st.g}</b><span>games in data</span></div>` : '<div class="glass"><b>–</b><span>nog geen matchdata</span></div>'}
